@@ -4,6 +4,10 @@
 Reuses scripts/pilot_baseline.py logic (RNG=42) so results match Table 3.
 Run: source .venv/bin/activate && python scripts/make_interpretability.py
 """
+# The category-mean FVL feature was removed from the estimator: it put each
+# training product's own declared value into the mean that product then received,
+# and category_feature_audit.py shows the feature contributes nothing once that
+# leak is removed. The category mean remains as an imputation BASELINE.
 import os, sys, re
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 import numpy as np, pandas as pd, scipy.sparse as sp
@@ -16,7 +20,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 from nutriscore_2023 import NutriInput, flags_from_categories, compute_score_2023, compute_grade_2023
 
-OUT = "manuscript/figures"; DPI = 300
+OUT = sys.argv[1] if len(sys.argv) > 1 else "manuscript/figures"; DPI = 300
 ACCENT="#1A6FB0"; WARM="#E07B39"; INK="#222831"; GRID="#E4E8EC"
 plt.rcParams.update({"font.size":11,"font.family":"DejaVu Sans","axes.edgecolor":INK,
                      "axes.linewidth":0.8,"text.color":INK,"axes.labelcolor":INK,
@@ -49,14 +53,14 @@ tfidf=TfidfVectorizer(min_df=5,max_features=4000,ngram_range=(1,2),lowercase=Tru
 Xtxt_tr=tfidf.fit_transform(df.ingredients_text.iloc[tr]); Xtxt=tfidf.transform(df.ingredients_text)
 cat_mean=df.iloc[tr].groupby("cat_leaf")["fvl_declared"].mean(); global_mean=df.fvl_declared.iloc[tr].mean()
 cat_feat=df.cat_leaf.map(cat_mean).fillna(global_mean).values.reshape(-1,1)
-def build(rows): return sp.hstack([sp.csr_matrix(Xnum[rows]),Xtxt[rows],sp.csr_matrix(cat_feat[rows])]).tocsr()
+def build(rows): return sp.hstack([sp.csr_matrix(Xnum[rows]),Xtxt[rows]]).tocsr()
 
 ml=lgb.LGBMRegressor(n_estimators=400,learning_rate=0.05,num_leaves=63,subsample=0.8,
                      colsample_bytree=0.6,random_state=RNG,n_jobs=4,verbose=-1)
 ml.fit(build(tr),df.fvl_declared.values[tr])
 
 # ---- feature names + gain importance ----
-feat_names=[nice[c] for c in num_cols]+["text: "+t for t in tfidf.get_feature_names_out()]+["category-mean FVL"]
+feat_names=[nice[c] for c in num_cols]+["text: "+t for t in tfidf.get_feature_names_out()]
 gain=ml.booster_.feature_importance(importance_type="gain")
 order=np.argsort(gain)[::-1][:15][::-1]   # top 15, ascending for barh
 labels=[feat_names[i] for i in order]; vals=[gain[i] for i in order]

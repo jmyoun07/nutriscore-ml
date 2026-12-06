@@ -167,7 +167,7 @@ for _cand in (_os.path.join(_HERE, "ref", "category_flags.json"),
               _os.path.join(_HERE, "..", "ref", "category_flags.json"),
               _os.path.join(_os.getcwd(), "ref", "category_flags.json")):
     try:
-        _CF = {k: set(v) for k, v in _json.load(open(_cand)).items()}
+        _CF = {k: set(v) for k, v in _json.load(open(_cand, encoding="utf-8")).items()}
         break
     except OSError:
         continue

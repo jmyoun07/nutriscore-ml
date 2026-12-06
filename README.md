@@ -1,76 +1,51 @@
 # NutriScore ML
 
-Estimating the official 2023 Nutri-Score grade from incomplete packaged-food
-label data, for front-of-pack nutrient profiling at database scale.
+Code for the article "Estimating the Nutri-Score Grade of Packaged Foods from Incomplete Label Data:
+Development and Data-Readiness Assessment of a Machine Learning Model for Front-of-Pack Nutrient
+Profiling" (Nutrients, revision 2).
 
-When a product's fruit, vegetable, and legume (FVL) percentage is missing, a
-LightGBM model recovers it from the nutrient panel and ingredient text, and a
-version-pinned 2023 Nutri-Score scorer then assigns the grade from the completed
-input. The model is developed on Open Food Facts, with a preliminary
-cross-database evaluation on USDA FoodData Central.
+When a product's fruit, vegetable, and legume (FVL) percentage is missing, a LightGBM model estimates
+it from the nutrient panel and the ingredient text, and a version-pinned 2023 Nutri-Score scorer then
+assigns the grade from the completed input. The model is developed on the FVL values entered in Open
+Food Facts product records; USDA FoodData Central is profiled descriptively for data readiness.
+
+## Archived release
+
+The code, the list of the 12,565 products of the modeling sample with every partition used in the
+article, the modeling dataset, and the trained FVL estimator are archived on Zenodo:
+https://doi.org/10.5281/zenodo.24883583
+
+The data and model files are kept in the Zenodo archive only; this repository holds the code.
 
 ## Repository layout
 
 ```
-scripts/
-  nutriscore_2023.py        version-pinned official 2023 Nutri-Score scorer
-  build_category_sets.py    build category-flag sets from the OFF taxonomy
-  explore_off.py            nutrient and FVL completeness, selection-bias profiling
-  provenance_split.py       separate declared, estimated, and category FVL provenance
-  declared_viability.py     declared-set learnability and distribution shift
-  extract_declared.py       build the declared-FVL modeling dataset
-  pilot_baseline.py         baseline-beating grade-recovery pilot
-  pilot_transport.py        France to non-France transportability
-  bootstrap_ci.py           bootstrap 95% confidence intervals for the headline metrics
-  make_figures.py           provenance, grade-recovery, and transportability figures
-  make_interpretability.py  SHAP attribution and confusion-matrix figures
-  usda_profile.py           USDA external-dataset profiling
-  usda_external.py          GTIN dedup against OFF and the FVL=0 error quantification
-  validate_live.py          scorer agreement against the OFF API
-  validate_bulk.py          end-to-end scorer agreement against the OFF stored grade
-  pubmed_verify.py          reference verification via PubMed E-utilities
-  download_off.py           download the OFF parquet
-  dl_parquet.sh             resumable, revision-pinned OFF parquet download
-  build_docx.js             build the manuscript Word files from markdown
-  build_tripod.js           build the TRIPOD+AI checklist (Table S1)
+scripts/            every analysis and build script (88 files), including
+  nutriscore_2023.py      the version-pinned official 2023 Nutri-Score scorer
+  rerun_revision.sh       the order in which the revision analyses are run
 ref/
-  VALIDATION.md             scorer validation record
-  category_flags.json       category-flag sets used by the scorer
-requirements.txt            Python dependencies
-package.json                Node dependencies for the Word builders
+  category_flags.json     category-flag sets used by the scorer
+  VALIDATION.md           scorer validation record
+requirements.txt    Python package versions used
+package.json        Node dependencies for the original Word builders
 ```
 
-## Setup
+Table S3 of the Supplementary Materials gives the purpose of each script.
 
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python scripts/download_off.py      # Open Food Facts parquet (~7.5 GB)
-```
+## Source data
 
-## Reproducing the analysis
+Open Food Facts snapshot: Hugging Face dataset `openfoodfacts/product-database`, file `food.parquet`,
+commit 1855a5a9e906db6538c24c3b22c6631711430755 (Open Database License). USDA FoodData Central Branded
+Foods, accessed 2026-06-11 (public domain). The Open Food Facts category taxonomy used by the scripts is
+included in the Zenodo archive (`code/ref/`).
 
-```bash
-source .venv/bin/activate
-python scripts/build_category_sets.py     # ref/category_flags.json
-python scripts/extract_declared.py        # declared-FVL modeling dataset
-python scripts/pilot_baseline.py          # grade recovery vs deterministic baselines
-python scripts/pilot_transport.py         # geographic transportability
-python scripts/bootstrap_ci.py            # 95% confidence intervals
-python scripts/make_figures.py
-python scripts/make_interpretability.py
-```
+## Reproducing the held-out result
 
-## Scorer validation
+Download the Zenodo archive and run, from its root:
 
-`nutriscore_2023.py` reproduces the official 2023 Nutri-Score on 260
-matched-input OFF products (grade, score, and every component point), and reaches
-96.4% end-to-end agreement with the OFF published grade (99.4% within one grade).
-See `ref/VALIDATION.md`.
+    PYTHONPATH=code/scripts python model/predict_fvl.py
 
-## Data sources
+## License
 
-- Open Food Facts (development): Open Database License, bulk parquet via Hugging
-  Face (`openfoodfacts/product-database`, `food` split), pinned to a single revision.
-- USDA FoodData Central Branded (external evaluation): public domain.
-- Chomp and Edamam were excluded because their terms prohibit a stored corpus.
+Code: MIT License (see `LICENSE`). The data and model files in the Zenodo archive carry their own
+licenses (ODbL for the data, CC BY 4.0 for the model).

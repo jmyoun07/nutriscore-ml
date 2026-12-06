@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-USDA FoodData Central Branded as an external-validation set.
+B: USDA FoodData Central Branded as an external-validation set (deal-breaker #2).
 
 Builds per-product Nutri-Score inputs (nutrients are already per-100g in FDC),
 quantifies usability, GTIN overlap with OFF (dedup for independence), and the

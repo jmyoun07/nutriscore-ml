@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-GTIN dedup vs OFF plus FVL=0 systematic-error quantification. Treats products
-as general foods (USDA lacks OFF category tags) to isolate the FVL effect.
+B continued: GTIN dedup vs OFF + the FVL=0 systematic-error quantification
+(deal-breaker #2). Treats products as general foods (approx; USDA lacks OFF
+category tags) to isolate the FVL effect.
 """
 import re, numpy as np, duckdb
 from nutriscore_2023 import NutriInput, compute_score_2023, compute_grade_2023

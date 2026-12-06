@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-FVL provenance split: circularity and leakage check.
+FVL provenance split (deal-breaker #1: circularity/leakage).
 
 OFF assigns the Nutri-Score FVL input from one of several sources, recorded in
 misc_tags. Only DECLARED FVL is leakage-free; estimate-from-ingredients is a
@@ -19,6 +19,12 @@ import duckdb
 
 PARQUET = sys.argv[1] if len(sys.argv) > 1 else "data/food.parquet"
 con = duckdb.connect(); con.execute("PRAGMA threads=4")
+if str(PARQUET).startswith('http'):
+    con.execute('INSTALL httpfs; LOAD httpfs;')
+try:
+    con.execute("SET lambda_syntax='ENABLE_SINGLE_ARROW'")
+except Exception:
+    pass
 src = f"read_parquet('{PARQUET}')"
 REP = []
 def out(s=""):

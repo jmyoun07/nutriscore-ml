@@ -1,12 +1,29 @@
 #!/usr/bin/env python3
 """
 Extract the leakage-free DECLARED-FVL modeling dataset to data/declared_dataset.parquet.
-Declared FVL is manufacturer-provided (independent of ingredient text), so predicting
-it from text is a legitimate, non-circular task.
+Declared FVL is a value entered in the product record (by the manufacturer or a
+contributor), independent of the operator's ingredient-text estimate.
+
+Field rule (corrected in revision, Reviewer 1 comments 1-2). In the pinned snapshot the
+nutriment named 'fruits-vegetables-legumes' is, for almost every product, the operator's
+2023 estimate from ingredients (misc tag ...-legumes-estimate-from-ingredients); the
+entered value sits in 'fruits-vegetables-nuts' (misc tag en:nutrition-fruits-vegetables-nuts,
+set by the 2021 computation). The legumes field is therefore used only when the 2023
+computation itself tagged it as an entered value (en:nutrition-fruits-vegetables-legumes);
+otherwise the entered nuts value is used. The submitted version read the legumes field
+first, which made the target the operator's estimate for most products.
 """
 import duckdb
 
-con = duckdb.connect(); con.execute("PRAGMA threads=4")
+con = duckdb.connect(); con.execute("PRAGMA threads=8")
+try:
+    con.execute("SET lambda_syntax='ENABLE_SINGLE_ARROW'")
+except Exception:
+    pass
+import sys
+PARQUET = sys.argv[1] if len(sys.argv) > 1 else 'data/food.parquet'
+if PARQUET.startswith('http'):
+    con.execute('INSTALL httpfs; LOAD httpfs;')
 def nut(n):
     return (f"list_extract(list_transform(list_filter(nutriments, x -> x.name='{n}'), "
             f"x -> x['100g']),1)")
@@ -20,7 +37,7 @@ COPY (
     code,
     nutriscore_grade AS grade_off,
     nutriscore_score AS score_off,
-    coalesce({nut('fruits-vegetables-legumes')}, {nut('fruits-vegetables-nuts')}) AS fvl_declared,
+    (CASE WHEN list_contains(misc_tags,'en:nutrition-fruits-vegetables-legumes') THEN {nut('fruits-vegetables-legumes')} ELSE {nut('fruits-vegetables-nuts')} END) AS fvl_declared,
     coalesce({nut('energy-kj')}, {nut('energy')},
              {nut('energy-kcal')} * 4.184) AS energy_kj,
     {nut('sugars')} AS sugars,
@@ -33,11 +50,21 @@ COPY (
     list_extract(categories_tags, -1) AS cat_leaf,
     list_extract(countries_tags, 1) AS country1,
     coalesce(with_non_nutritive_sweeteners,0) AS sweet,
-    categories_tags
-  FROM read_parquet('data/food.parquet')
+    categories_tags,
+    {nut('fruits-vegetables-nuts')} AS fvl_nuts_field,
+    {nut('fruits-vegetables-legumes')} AS fvl_legumes_field,
+    (CASE WHEN list_contains(misc_tags,'en:nutrition-fruits-vegetables-legumes-estimate-from-ingredients')
+          THEN coalesce({nut('fruits-vegetables-legumes-estimate-from-ingredients')}, {nut('fruits-vegetables-legumes')})
+          ELSE coalesce({nut('fruits-vegetables-legumes-estimate-from-ingredients')},
+                        {nut('fruits-vegetables-nuts-estimate-from-ingredients')}) END) AS fvl_operator_estimate,
+    list_filter(misc_tags, x -> x LIKE '%fruits-vegetables%') AS fvl_tags,
+    owner,
+    list_transform(coalesce(owner_fields, []), x -> x.field_name) AS owner_field_names,
+    data_sources_tags
+  FROM read_parquet('{PARQUET}')
   WHERE NOT coalesce(obsolete,false) AND {DECL}
     AND nutriscore_grade IN ('a','b','c','d','e')
-    AND coalesce({nut('fruits-vegetables-legumes')}, {nut('fruits-vegetables-nuts')}) IS NOT NULL
+    AND (CASE WHEN list_contains(misc_tags,'en:nutrition-fruits-vegetables-legumes') THEN {nut('fruits-vegetables-legumes')} ELSE {nut('fruits-vegetables-nuts')} END) IS NOT NULL
     AND {nut('sugars')} IS NOT NULL AND {nut('saturated-fat')} IS NOT NULL
     AND {nut('proteins')} IS NOT NULL AND {nut('fiber')} IS NOT NULL
     AND (coalesce({nut('salt')}, {nut('sodium')})) IS NOT NULL

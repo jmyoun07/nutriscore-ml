@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """
-Transportability stress-test: train on France declared products, test on
-non-France declared products, to check whether the ML advantage survives the
-geographic distribution shift.
+Transportability stress-test for the C pilot (codex caveat #1):
+train on FRANCE declared products, test on NON-FRANCE declared products.
+Does the ML advantage survive the geographic distribution shift?
 """
+# The category-mean FVL feature was removed from the estimator: it put each
+# training product's own declared value into the mean that product then received,
+# and category_feature_audit.py shows the feature contributes nothing once that
+# leak is removed. The category mean remains as an imputation BASELINE.
 import re, numpy as np, pandas as pd, scipy.sparse as sp
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import cohen_kappa_score, mean_absolute_error
@@ -34,7 +38,7 @@ tf = TfidfVectorizer(min_df=5, max_features=4000, ngram_range=(1,2))
 tf.fit(df.ingredients_text.iloc[tr]); Xtxt = tf.transform(df.ingredients_text)
 cat_mean = df.iloc[tr].groupby("cat_leaf").fvl_declared.mean(); gm = y_fvl[tr].mean()
 catf = df.cat_leaf.map(cat_mean).fillna(gm).values.reshape(-1,1)
-build = lambda rows: sp.hstack([sp.csr_matrix(num[rows]), Xtxt[rows], sp.csr_matrix(catf[rows])]).tocsr()
+build = lambda rows: sp.hstack([sp.csr_matrix(num[rows]), Xtxt[rows]]).tocsr()
 
 def fit(X, y):
     m = lgb.LGBMRegressor(n_estimators=400, learning_rate=0.05, num_leaves=63, subsample=0.8,

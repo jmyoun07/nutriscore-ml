@@ -12,6 +12,12 @@ import duckdb
 
 PARQUET = sys.argv[1] if len(sys.argv) > 1 else "data/food.parquet"
 con = duckdb.connect(); con.execute("PRAGMA threads=4")
+if str(PARQUET).startswith('http'):
+    con.execute('INSTALL httpfs; LOAD httpfs;')
+try:
+    con.execute("SET lambda_syntax='ENABLE_SINGLE_ARROW'")
+except Exception:
+    pass
 src = f"read_parquet('{PARQUET}')"
 REP = []
 def out(s=""):

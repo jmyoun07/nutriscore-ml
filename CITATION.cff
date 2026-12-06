@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: If you use this archive, please cite it as below.
+title: "Code, modeling-sample GTIN list, and trained model for: Estimating the Nutri-Score Grade of Packaged Foods from Incomplete Label Data"
+version: revision-2
+date-released: 2026-12-06
+authors:
+  - family-names: "Back"
+    given-names: "Joung Hwan"
+    affiliation: "Daejeon University"
+  - family-names: "Kim"
+    given-names: "Donghan"
+    affiliation: "Daejeon University"
+  - family-names: "Jeong"
+    given-names: "Yewon"
+    affiliation: "Daejeon University"
+  - family-names: "Youn"
+    given-names: "Bo-Young"
+    affiliation: "Daejeon University"

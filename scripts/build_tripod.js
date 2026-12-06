@@ -1,7 +1,13 @@
-// Build the TRIPOD+AI checklist (Table S1) as a Word (.docx):
-//  - single full-grid table (0.5 pt borders), five columns: Section/Topic,
-//    Item, Development/Evaluation, Checklist item, Reported on page
-//  - checklist-item text is the official TRIPOD+AI 2024 wording
+// Build the TRIPOD+AI checklist (Table S1) as a Word (.docx), matching the
+// format of TRIPOD_AI_FINAL_Youth.docx exactly:
+//  - caption "Table S1. TRIPOD+AI Checklist."
+//  - single full-grid table (0.5 pt all borders), full page width
+//  - columns: Section/Topic | Item | Development/Evaluation | Checklist item | Reported on page
+//  - section header rows (TITLE, ABSTRACT, ...) span all 5 columns, bold
+//  - Section/Topic labels vertically merged across their sub-items
+//  - checklist-item text is the verbatim official TRIPOD+AI 2024 wording
+//  - "Reported on page" entries bold for affirmative manuscript locations,
+//    regular weight for "Not applicable" rows (as in the Youth template)
 // Usage: node scripts/build_tripod.js
 const fs = require("fs");
 const path = require("path");
@@ -19,7 +25,7 @@ const CONTENT_W = 8640;   // US Letter, 1.25" left/right margins (DXA)
 const COLW = [1180, 360, 470, 3340, 3290];
 const SP = { before: 20, after: 20, line: 252 };
 
-// checklist content: official TRIPOD+AI 2024 wording + manuscript locations
+// ---- checklist content: official 2024 TRIPOD+AI wording + our manuscript map ----
 const SECTIONS = [
   { name: "TITLE", groups: [
     { topic: "Title", rows: [

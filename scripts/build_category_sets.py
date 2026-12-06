@@ -10,7 +10,7 @@ Writes ref/category_flags.json.
 import json
 from collections import deque
 
-tax = json.load(open("ref/categories_taxonomy.json"))
+tax = json.load(open("ref/categories_taxonomy.json", encoding="utf-8"))
 
 children = {}
 for cat, v in tax.items():
@@ -69,7 +69,7 @@ sets = {
     "water": sorted(water), "water_excl": sorted(water_excl),
     "cheese": sorted(cheese), "cheese_excl": sorted(cheese_excl),
 }
-json.dump(sets, open("ref/category_flags.json", "w"))
+json.dump(sets, open("ref/category_flags.json", "w", encoding="utf-8"))
 for k, v in sets.items():
     print(f"  {k:12} {len(v):>6,} categories")
 print("[written] ref/category_flags.json")

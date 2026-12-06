@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Baseline-beating grade-recovery pilot.
+C: baseline-beating pilot (deal-breaker #3).
 
 Question: when FVL% is withheld, does an ML model recover the Nutri-Score grade
 better than the deterministic baselines OFF/Yuka would use -- especially in the
@@ -11,6 +11,10 @@ of ingredient text). Each method produces an FVL estimate; the grade is then
 computed by our validated scorer using that FVL + the available nutrients. The
 true grade uses the true declared FVL. Only FVL varies across methods.
 """
+# The category-mean FVL feature was removed from the estimator: it put each
+# training product's own declared value into the mean that product then received,
+# and category_feature_audit.py shows the feature contributes nothing once that
+# leak is removed. The category mean remains as an imputation BASELINE.
 import re, numpy as np, pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -54,7 +58,7 @@ cat_feat = df.cat_leaf.map(cat_mean).fillna(global_mean).values.reshape(-1, 1)
 
 import scipy.sparse as sp
 def build(rows):
-    return sp.hstack([sp.csr_matrix(Xnum[rows]), Xtxt[rows], sp.csr_matrix(cat_feat[rows])]).tocsr()
+    return sp.hstack([sp.csr_matrix(Xnum[rows]), Xtxt[rows]]).tocsr()
 
 # ---- FVL estimators ----
 y_fvl = df.fvl_declared.values
@@ -110,7 +114,7 @@ res.append(report("B1 FVL=0", pred_zero))
 res.append(report("B2 category-mean", pred_catmean))
 res.append(report("B3 keyword-rule", pred_kw))
 res.append(report("ML nutrients-only", pred_ml_no))
-res.append(report("ML full (txt+cat+nut)", pred_ml))
+res.append(report("ML full (text+nutrients)", pred_ml))
 
 # headline: ML vs best baseline on sensitive subgroup
 best_bl = max(res[:3], key=lambda d: d["acc_sens"])

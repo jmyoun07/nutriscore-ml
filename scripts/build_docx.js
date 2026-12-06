@@ -1,5 +1,11 @@
-// Build Word (.docx) manuscripts from markdown with the journal house style
-// (three-line tables; title 14pt, body 11pt, captions and tables 10pt).
+// Build Word (.docx) manuscripts from our markdown, applying the house style:
+//  - tables: NO fill, NO cell borders except 1pt top/bottom of table + 1pt
+//    underline under the header row (three-line table); bold header
+//  - all paragraphs incl. title/headings: no before/after spacing
+//  - body paragraphs: 1-character first-line indent
+//  - title 14pt; body 11pt; captions / footnotes / table text / references 10pt
+//  - figures embedded from JPG; figure caption below
+//  - no keepNext (avoids the square paragraph marker), no em dashes in source
 // Usage: node scripts/build_docx.js
 const fs = require("fs");
 const path = require("path");
@@ -159,7 +165,9 @@ function buildDoc(blocks, font, indentFirst, mediaDir) {
     }
   }
   return new Document({
-    // keep Latin words whole (no mid-word breaks in the Korean layout)
+    // wordWrap:true -> <w:wordWrap w:val="0"/> document-wide: keep Latin words
+    // whole so English tokens (LightGBM, Nutri-Score, SHAP) never split mid-word
+    // at a line end in the Korean (Malgun Gothic) layout.
     styles: { default: { document: { run: { font, size: 22 }, paragraph: { wordWrap: true } } } },
     sections: [{
       properties: {
